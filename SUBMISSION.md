@@ -3,7 +3,7 @@
 **Candidate:** Sykam Varshini | **Institution:** VIT-AP University | **Roll No:** 23BCE9480  
 **Project:** AegisVoice | **Problem:** Problem 4 – AI Voice Agent Safety & Invariant Verification  
 **Repository:** https://github.com/sykamvarshini/aegisvoice-ai-safety-framework  
-**Target Commit SHA:** `<PENDING_FINAL_COMMIT_SHA>`
+**Target Commit SHA:** 56b69cdfa6bfbbdf0a2a2d8e5ad2958f77704254
 
 ---
 
