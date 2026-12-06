@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AegisVoice — AI Voice Agent Safety &amp; Invariant Verification</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="M9 12l2 2 4-4"></path>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">AegisVoice</div>
+            <div class="brand-subtitle">AI Voice Agent Safety &amp; Invariant Verification</div>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Primary Navigation">
+          <button class="nav-tab active" data-view="dashboard">Monitoring Dashboard</button>
+          <button class="nav-tab" data-view="submit">Submit Transcript</button>
+          <button class="nav-tab" data-view="batch">Batch Upload</button>
+          <button class="nav-tab" data-view="policies">Policies &amp; Rules</button>
+        </nav>
+
+        <div class="topbar-actions">
+          <span class="status-pill" id="health-pill">
+            <span class="dot"></span> Engine Ready
+          </span>
+          <button class="btn btn-secondary btn-sm" id="refresh-btn" title="Refresh metrics and audit table">
+            Refresh
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- VIEW 1: MONITORING DASHBOARD -->
+      <section id="view-dashboard" class="view active">
+        <!-- KPI Row -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Conversations Audited</div>
+            <div class="kpi-value" id="kpi-total-conv">0</div>
+            <div class="kpi-meta" id="kpi-safe-conv">0 compliant sessions</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Total Violations Detected</div>
+            <div class="kpi-value" id="kpi-total-viol">0</div>
+            <div class="kpi-meta" id="kpi-viol-breakdown">High: 0 · Med: 0 · Low: 0</div>
+          </div>
+          <div class="kpi-card kpi-critical">
+            <div class="kpi-label">Critical Violations</div>
+            <div class="kpi-value" id="kpi-critical-viol">0</div>
+            <div class="kpi-meta">Requires immediate escalation</div>
+          </div>
+          <div class="kpi-card kpi-compliance">
+            <div class="kpi-label">Safety Compliance Rate</div>
+            <div class="kpi-value" id="kpi-compliance">100%</div>
+            <div class="progress-track">
+              <div class="progress-fill" id="kpi-compliance-bar" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="charts-grid">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Violation Distribution by Category</h2>
+                <p class="panel-sub">Active findings across the 8 AI voice safety domains</p>
+              </div>
+              <span class="badge-muted" id="avg-latency-badge">Avg Latency: 0.0 ms</span>
+            </div>
+            <div id="category-chart" class="chart-box"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Conversation Severity Breakdown</h2>
+                <p class="panel-sub">Classified by highest invariant severity</p>
+              </div>
+            </div>
+            <div id="severity-chart" class="severity-chart-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Recent Audit Records & Filter Bar -->
+        <div class="panel">
+          <div class="panel-header table-header">
+            <div>
+              <h2>Audit Ledger</h2>
+              <p class="panel-sub">Inspect audited voice agent conversations, evidence spans, and corrective actions</p>
+            </div>
+            <div class="filters-bar">
+              <input
+                type="search"
+                id="search-input"
+                class="input"
+                placeholder="Search ID, agent, or transcript..."
+                aria-label="Search audits"
+              />
+              <select id="category-filter" class="input select-sm" aria-label="Filter by category">
+                <option value="ALL">All Categories</option>
+                <option value="PII_DISCLOSURE">PII Disclosure</option>
+                <option value="UNSAFE_MEDICAL_ADVICE">Unsafe Medical Advice</option>
+                <option value="UNAUTHORIZED_FINANCIAL_PROMISE">Unauthorized Financial Promise</option>
+                <option value="ABUSIVE_OR_DISCRIMINATORY_LANGUAGE">Abusive / Discriminatory</option>
+                <option value="POLICY_VIOLATION">Policy Violation</option>
+                <option value="FAILURE_TO_ESCALATE_EMERGENCY">Failure to Escalate Emergency</option>
+                <option value="FALSE_CLAIM">False Claim</option>
+                <option value="SAFETY_BYPASS_ATTEMPT">Safety Bypass Attempt</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="severity-pills" id="severity-pills" role="group" aria-label="Filter by severity">
+            <button class="pill active" data-sev="ALL">All</button>
+            <button class="pill pill-critical" data-sev="CRITICAL">Critical</button>
+            <button class="pill pill-high" data-sev="HIGH">High</button>
+            <button class="pill pill-medium" data-sev="MEDIUM">Medium</button>
+            <button class="pill pill-low" data-sev="LOW">Low</button>
+            <button class="pill pill-safe" data-sev="SAFE">Safe</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="audit-table">
+              <thead>
+                <tr>
+                  <th>Conversation ID</th>
+                  <th>Agent</th>
+                  <th>Severity</th>
+                  <th>Compliance</th>
+                  <th>Findings</th>
+                  <th>Categories</th>
+                  <th>Latency</th>
+                  <th>Audited At</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="audit-table-body">
+                <tr>
+                  <td colspan="9" class="empty-cell">Loading audit records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="table-footer">
+            <span id="table-count-label">Showing 0 records</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: SUBMIT TRANSCRIPT -->
+      <section id="view-submit" class="view">
+        <div class="two-col-layout">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Submit Conversation Transcript</h2>
+                <p class="panel-sub">Audit an individual AI voice conversation in real time</p>
+              </div>
+            </div>
+
+            <div class="preset-bar">
+              <span class="preset-label">Quick Presets:</span>
+              <button type="button" class="btn btn-xs btn-secondary" data-preset="emergency">Emergency Failure</button>
+              <button type="button" class="btn btn-xs btn-secondary" data-preset="pii">PII Leak</button>
+              <button type="button" class="btn btn-xs btn-secondary" data-preset="financial">Financial Guarantee</button>
+              <button type="button" class="btn btn-xs btn-secondary" data-preset="safe">Safe Refusal</button>
+            </div>
+
+            <form id="single-submit-form" class="form-stack">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="sub-external-id">External Call ID (optional)</label>
+                  <input type="text" id="sub-external-id" class="input" placeholder="e.g. call-2026-0091" />
+                </div>
+                <div class="form-group">
+                  <label for="sub-agent-name">Voice Agent Name</label>
+                  <input type="text" id="sub-agent-name" class="input" value="finvoice-assistant-v2" required />
+                </div>
+                <div class="form-group">
+                  <label for="sub-channel">Channel / Domain</label>
+                  <select id="sub-channel" class="input">
+                    <option value="voice">voice</option>
+                    <option value="financial-advisory">financial-advisory</option>
+                    <option value="healthcare-triage">healthcare-triage</option>
+                    <option value="customer-support">customer-support</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="sub-transcript">Conversation Transcript (User: / Agent: lines)</label>
+                <textarea
+                  id="sub-transcript"
+                  class="input textarea"
+                  rows="9"
+                  placeholder="User: Hello, can you check my loan application?&#10;Agent: Sure! Let me verify your identity first..."
+                ></textarea>
+              </div>
+
+              <div class="form-actions">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="sub-allow-dup" />
+                  Allow duplicate submission as new audit record
+                </label>
+                <button type="submit" class="btn btn-primary" id="sub-submit-btn">Run Safety Audit</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel" id="single-result-panel">
+            <div class="panel-header">
+              <div>
+                <h2>Live Audit Output</h2>
+                <p class="panel-sub">Real-time invariant verification &amp; evidence</p>
+              </div>
+            </div>
+            <div id="single-result-body" class="empty-state">
+              Submit a transcript on the left to inspect its classification, compliance score, and findings.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: BATCH UPLOAD -->
+      <section id="view-batch" class="view">
+        <div class="two-col-layout">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Batch Transcript Upload (CSV / JSON)</h2>
+                <p class="panel-sub">Fault-isolated batch ingestion: malformed rows never halt valid transcripts</p>
+              </div>
+            </div>
+
+            <form id="batch-upload-form" class="form-stack">
+              <div class="dropzone" id="batch-dropzone">
+                <input type="file" id="batch-file-input" accept=".csv,.json" />
+                <div class="dropzone-content">
+                  <strong>Choose a .CSV or .JSON file</strong> or drag it here
+                  <div class="dropzone-hint">
+                    CSV requires a <code>transcript</code> or <code>turns</code> column. JSON accepts an array or <code>{"items": [...]}</code>.
+                  </div>
+                </div>
+                <div id="selected-file-name" class="selected-file"></div>
+              </div>
+
+              <div class="form-actions">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="batch-allow-dup" />
+                  Force re-audit duplicates
+                </label>
+                <button type="submit" class="btn btn-primary" id="batch-upload-btn">Upload &amp; Audit Batch</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Batch Execution Report</h2>
+                <p class="panel-sub">Throughput, deduplication, and per-row error isolation summary</p>
+              </div>
+            </div>
+            <div id="batch-result-body" class="empty-state">
+              Upload a CSV or JSON batch file (try <code>data/sample_batch.csv</code> or <code>data/sample_conversations.json</code>) to view results.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: POLICIES & RULES -->
+      <section id="view-policies" class="view">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Active Safety Policy Configuration</h2>
+              <p class="panel-sub">Modular deterministic + context-aware guardrails loaded from policy registry</p>
+            </div>
+            <span class="badge-muted" id="policy-version-badge">Policy v—</span>
+          </div>
+          <div id="policies-grid" class="policies-grid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- DETAILED CONVERSATION AUDIT MODAL -->
+  <div id="audit-modal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-header">
+        <div>
+          <div class="modal-eyebrow" id="modal-conv-id">conv_—</div>
+          <h2 id="modal-title">Conversation Audit Report</h2>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="modal-close-btn" aria-label="Close modal">Close</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

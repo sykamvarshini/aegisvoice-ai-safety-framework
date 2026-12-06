@@ -1,0 +1,16 @@
+services:
+  aegisvoice:
+    build: .
+    container_name: aegisvoice-auditor
+    ports:
+      - "8000:8000"
+    environment:
+      - AEGIS_HOST=0.0.0.0
+      - AEGIS_PORT=8000
+      - AEGIS_DB_PATH=/app/data/aegis_audit.db
+    volumes:
+      - aegis_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  aegis_data:
